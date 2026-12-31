@@ -1,6 +1,2 @@
-[project]
-name = "rosy-diary-2027"
-version = "1.0.0"
-
 [tool.vercel]
 entrypoint = "run:app"
