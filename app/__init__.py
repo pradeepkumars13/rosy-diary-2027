@@ -142,12 +142,17 @@ def create_app(config_name: str | None = None) -> Flask:
 
     @app.route("/health")
     def health():
+        uri = str(app.config.get("SQLALCHEMY_DATABASE_URI", ""))
+        db_kind = "postgresql" if uri.startswith("postgresql") else "sqlite"
+        storage_kind = get_storage_backend().name
         return jsonify(
             {
                 "status": "ok",
                 "app": app.config["APP_NAME"],
                 "year": app.config["APP_YEAR"],
                 "environment": app.config.get("ENV_NAME", env_name),
+                "database": db_kind,
+                "storage": storage_kind,
             }
         )
 
