@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero-scrapbook">
+  <span class="washi-tape washi-left" aria-hidden="true"></span>
+  <span class="washi-tape washi-right" aria-hidden="true"></span>
+  <div class="hero-copy">
+    <p class="eyebrow">{{ today.strftime('%A, %B %d, %Y') }}</p>
+    <h1 class="hero-title">Welcome back, {{ current_user.full_name.split(' ')[0] }}</h1>
+    <p class="tagline hero-tagline">&ldquo;{{ app_tagline }}&rdquo;</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('memories.create') }}" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Add Photo Memory
+      </a>
+      <a href="{{ url_for('journal.create') }}" class="btn btn-secondary">
+        <i class="bi bi-pen"></i> Write Journal
+      </a>
+      <a href="{{ url_for('achievements.index') }}" class="btn btn-ghost">
+        <i class="bi bi-trophy"></i> Log Achievement
+      </a>
+    </div>
+  </div>
+  <div class="hero-cover-badge" aria-hidden="true">
+    <div class="cover-mini">
+      <svg class="crown-emblem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 0.45rem;">
+        <path d="M3 17l1.8-9 4.2 4 3-6 3 6 4.2-4L21 17H3z"/>
+        <path d="M4.5 20h15"/>
+      </svg>
+      <span class="cover-mini-year">2027</span>
+      <span class="handwritten">Memory Vault</span>
+      <small>{{ total_memories }} saved moments</small>
+    </div>
+  </div>
+</section>
+
+<section class="stats-grid" aria-label="Memory statistics">
+  <div class="stat-card">
+    <span class="stat-icon"><i class="bi bi-hearts"></i></span>
+    <div>
+      <strong>{{ total_memories }}</strong>
+      <span>Total Memories</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon"><i class="bi bi-camera"></i></span>
+    <div>
+      <strong>{{ photo_count }}</strong>
+      <span>Photo Memories</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon"><i class="bi bi-journal-text"></i></span>
+    <div>
+      <strong>{{ journal_count }}</strong>
+      <span>Journal Entries</span>
+    </div>
+  </div>
+  <div class="stat-card">
+    <span class="stat-icon"><i class="bi bi-trophy"></i></span>
+    <div>
+      <strong>{{ achievement_count }}</strong>
+      <span>Achievements</span>
+    </div>
+  </div>
+</section>
+
+<section class="paper-card section-gap">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">January – December {{ stats_year }}</p>
+      <h2 class="card-title">Monthly Memory Statistics</h2>
+    </div>
+    <a href="{{ url_for('memories.timeline') }}" class="text-link">Open Timeline &rarr;</a>
+  </div>
+  <div class="month-chart" role="img" aria-label="Bar chart of memories captured each month in 2027">
+    {% for item in monthly_stats %}
+      <a href="{{ url_for('memories.timeline', month=item.month) }}" class="month-bar-col" title="{{ item.label }}: {{ item.count }} memories">
+        <span class="bar-count">{{ item.count }}</span>
+        <div class="bar-track">
+          <div class="bar-fill {% if item.count > 0 %}has-data{% endif %}" style="height: {{ item.pct }}%;"></div>
+        </div>
+        <span class="bar-label">{{ item.label }}</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="section-gap">
+  <div class="section-head">
+    <div>
+      <p class="eyebrow">Polaroid Wall</p>
+      <h2 class="section-title">Recent Photos</h2>
+    </div>
+    <a href="{{ url_for('memories.index') }}" class="text-link">See all photos &rarr;</a>
+  </div>
+  {% if recent_photos %}
+    <div class="polaroid-grid">
+      {% for memory in recent_photos %}
+        <article class="polaroid-card" style="--tilt: {{ memory.rotation_deg or ((loop.index0 % 3) - 1) * 1.8 }}deg;">
+          <a href="{{ url_for('memories.detail', memory_id=memory.id) }}" class="polaroid-link">
+            <div class="polaroid-media">
+              {% if memory.primary_media %}
+                <img src="{{ url_for('serve_media', media_id=memory.primary_media.id, variant='thumb') }}"
+                     alt="{{ memory.title }}" loading="lazy">
+              {% else %}
+                <div class="polaroid-empty"><i class="bi bi-image"></i></div>
+              {% endif %}
+            </div>
+            <p class="handwritten polaroid-caption">{{ memory.caption or memory.title }}</p>
+            <span class="polaroid-date">{{ memory.memory_date.strftime('%b %d, %Y') }}</span>
+          </a>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state paper-card">
+      <i class="bi bi-camera"></i>
+      <h3>Your Polaroid wall is waiting</h3>
+      <p class="muted">Upload your first 2027 photograph to bring your scrapbook to life.</p>
+      <a href="{{ url_for('memories.create') }}" class="btn btn-primary">Add First Photo</a>
+    </div>
+  {% endif %}
+</section>
+
+<div class="two-col-grid section-gap">
+  <section class="paper-card">
+    <div class="section-head">
+      <h2 class="card-title">Latest Journal Entry</h2>
+      <a href="{{ url_for('journal.index') }}" class="text-link">Open Journal</a>
+    </div>
+    {% if latest_journal %}
+      {% set mood_label, mood_icon = latest_journal.mood_meta %}
+      <div class="journal-snippet">
+        <div class="meta-row">
+          <span class="chip"><i class="bi {{ mood_icon }}"></i> {{ mood_label }}</span>
+          <span class="muted">{{ latest_journal.entry_date.strftime('%B %d, %Y') }}</span>
+        </div>
+        <h3><a href="{{ url_for('journal.detail', entry_id=latest_journal.id) }}">{{ latest_journal.title }}</a></h3>
+        <p class="muted">{{ latest_journal.content[:220] }}{% if latest_journal.content|length > 220 %}&hellip;{% endif %}</p>
+      </div>
+    {% else %}
+      <p class="muted">No journal entries yet. Pause for a quiet minute and write down today&rsquo;s story.</p>
+      <a href="{{ url_for('journal.create') }}" class="btn btn-secondary btn-sm">Write First Entry</a>
+    {% endif %}
+  </section>
+
+  <section class="paper-card">
+    <div class="section-head">
+      <h2 class="card-title">Recent Achievements</h2>
+      <a href="{{ url_for('achievements.index') }}" class="text-link">View Timeline</a>
+    </div>
+    {% if recent_achievements %}
+      <ul class="milestone-mini-list">
+        {% for ach in recent_achievements %}
+          <li>
+            <span class="milestone-dot"><i class="bi bi-award"></i></span>
+            <div>
+              <strong>{{ ach.title }}</strong>
+              <small class="muted">{{ ach.category }} &middot; {{ ach.achieved_date.strftime('%b %d, %Y') }}</small>
+            </div>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="muted">Celebrate every milestone—big or small—by logging your first achievement.</p>
+      <a href="{{ url_for('achievements.index') }}" class="btn btn-secondary btn-sm">Add Milestone</a>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

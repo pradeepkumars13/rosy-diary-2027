@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Achievements — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Milestones Timeline</p>
+    <h1 class="page-title">Achievements</h1>
+  </div>
+</div>
+
+<div class="two-col-grid" style="grid-template-columns: 380px minmax(0, 1fr);">
+  <section class="paper-card" style="align-self:start;">
+    <h2 class="card-title">Log an Achievement</h2>
+    <form method="POST" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="ach_title">Milestone Title *</label>
+        <input id="ach_title" name="title" required class="form-control" placeholder="e.g. Completed First 10K Run">
+      </div>
+      <div class="form-grid-2">
+        <div class="form-group">
+          <label class="form-label" for="ach_cat">Category</label>
+          <select id="ach_cat" name="category" class="form-control">
+            <option value="Personal">Personal</option>
+            <option value="Career">Career</option>
+            <option value="Academic">Academic</option>
+            <option value="Health">Health</option>
+            <option value="Creative">Creative</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="achieved_date">Date</label>
+          <input id="achieved_date" name="achieved_date" type="date" class="form-control" value="{{ today.isoformat() }}">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="ach_desc">Description</label>
+        <textarea id="ach_desc" name="description" rows="3" class="form-control" placeholder="Why this milestone mattered to you..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="certificate">Certificate (PDF or Image, optional)</label>
+        <input id="certificate" name="certificate" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="form-control">
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="bi bi-trophy-fill"></i> Save Milestone</button>
+    </form>
+  </section>
+
+  <section>
+    {% if achievements %}
+      <div class="timeline-track">
+        {% for ach in achievements %}
+          <article class="timeline-node paper-card">
+            <span class="timeline-pin" aria-hidden="true"></span>
+            <div class="section-head" style="margin-bottom:0.35rem;">
+              <div class="meta-row" style="margin:0;">
+                <span class="chip chip-accent"><i class="bi bi-award-fill"></i> {{ ach.category }}</span>
+                <span class="muted">{{ ach.achieved_date.strftime('%B %d, %Y') }}</span>
+              </div>
+              <form method="POST" action="{{ url_for('achievements.delete', achievement_id=ach.id) }}" onsubmit="return confirm('Remove this achievement?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-ghost btn-sm"><i class="bi bi-trash"></i></button>
+              </form>
+            </div>
+            <h3 style="margin:0 0 0.35rem;">{{ ach.title }}</h3>
+            {% if ach.description %}<p class="muted" style="margin:0 0 0.65rem;">{{ ach.description }}</p>{% endif %}
+            {% if ach.certificates %}
+              <div class="meta-row" style="margin-bottom:0;">
+                {% for cert in ach.certificates %}
+                  <a href="{{ url_for('serve_media', media_id=cert.id) }}" target="_blank" class="chip">
+                    <i class="bi bi-file-earmark-check"></i> View Certificate ({{ cert.original_filename }})
+                  </a>
+                {% endfor %}
+              </div>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state paper-card">
+        <i class="bi bi-trophy"></i>
+        <h3>No milestones logged yet</h3>
+        <p class="muted">Keep track of proud moments and safely store certificates.</p>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

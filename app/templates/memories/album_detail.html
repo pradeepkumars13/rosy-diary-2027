@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{{ album.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Private Photo Album</p>
+    <h1 class="page-title">{{ album.title }}</h1>
+    {% if album.description %}<p class="muted" style="margin:0.25rem 0 0;">{{ album.description }}</p>{% endif %}
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('memories.download_album', album_id=album.id) }}" class="btn btn-secondary">
+      <i class="bi bi-download"></i> Download ZIP
+    </a>
+    <a href="{{ url_for('memories.create', album_id=album.id) }}" class="btn btn-primary">
+      <i class="bi bi-plus-circle"></i> Add Photo Memory
+    </a>
+    <form method="POST" action="{{ url_for('memories.delete_album', album_id=album.id) }}" onsubmit="return confirm('Delete this album?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i></button>
+    </form>
+  </div>
+</div>
+
+{% if memories %}
+  <div class="polaroid-grid">
+    {% for memory in memories %}
+      <article class="polaroid-card" style="--tilt: {{ memory.rotation_deg or 0 }}deg;">
+        <a href="{{ url_for('memories.detail', memory_id=memory.id) }}" class="polaroid-link">
+          <div class="polaroid-media">
+            {% if memory.primary_media %}
+              <img src="{{ url_for('serve_media', media_id=memory.primary_media.id, variant='thumb') }}" alt="{{ memory.title }}">
+            {% else %}
+              <div class="polaroid-empty"><i class="bi bi-image"></i></div>
+            {% endif %}
+          </div>
+          <p class="handwritten polaroid-caption">{{ memory.caption or memory.title }}</p>
+          <span class="polaroid-date">{{ memory.memory_date.strftime('%b %d, %Y') }}</span>
+        </a>
+      </article>
+    {% endfor %}
+  </div>
+{% else %}
+  <div class="empty-state paper-card">
+    <i class="bi bi-images"></i>
+    <h3>This album is empty</h3>
+    <p class="muted">Add photographs to fill this keepsake album.</p>
+  </div>
+{% endif %}
+{% endblock %}

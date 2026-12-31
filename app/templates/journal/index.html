@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Daily Journal — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Private Reflections</p>
+    <h1 class="page-title">Daily Journal</h1>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('journal.export', fmt='md') }}" class="btn btn-secondary btn-sm"><i class="bi bi-file-earmark-text"></i> Export MD</a>
+    <a href="{{ url_for('journal.export', fmt='json') }}" class="btn btn-secondary btn-sm"><i class="bi bi-filetype-json"></i> Export JSON</a>
+    <a href="{{ url_for('journal.create') }}" class="btn btn-primary"><i class="bi bi-pen"></i> Write Entry</a>
+  </div>
+</div>
+
+<div class="two-col-grid" style="grid-template-columns: minmax(0, 1fr) 310px;">
+  <div>
+    <form method="GET" class="filter-bar paper-card">
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Search journal entries...">
+      <select name="mood" class="form-control">
+        <option value="">All Moods</option>
+        {% for code, label, icon in mood_options %}
+          <option value="{{ code }}" {% if filters.mood == code %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      {% if filters.q or filters.mood or filters.date %}
+        <a href="{{ url_for('journal.index') }}" class="btn btn-ghost btn-sm">Clear</a>
+      {% endif %}
+    </form>
+
+    {% if entries %}
+      <div style="display:flex; flex-direction:column; gap:1rem;">
+        {% for entry in entries %}
+          {% set m_label, m_icon = entry.mood_meta %}
+          <article class="paper-card">
+            <div class="meta-row">
+              <span class="chip chip-accent"><i class="bi {{ m_icon }}"></i> {{ m_label }}</span>
+              <span class="muted">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</span>
+              {% if entry.is_favorite %}<span class="chip"><i class="bi bi-heart-fill"></i></span>{% endif %}
+            </div>
+            <h2 style="margin:0 0 0.45rem; font-size:1.35rem;">
+              <a href="{{ url_for('journal.detail', entry_id=entry.id) }}">{{ entry.title }}</a>
+            </h2>
+            <p class="muted" style="margin:0;">{{ entry.content[:240] }}{% if entry.content|length > 240 %}&hellip;{% endif %}</p>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state paper-card">
+        <i class="bi bi-journal-heart"></i>
+        <h3>No journal entries yet</h3>
+        <p class="muted">Capture your thoughts, moods, and little everyday moments.</p>
+        <a href="{{ url_for('journal.create') }}" class="btn btn-primary">Write First Entry</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <aside class="paper-card" style="align-self:start;">
+    <div class="section-head" style="margin-bottom:0.65rem;">
+      <a href="{{ url_for('journal.index', year=prev_year, month=prev_month) }}" class="text-link">&larr;</a>
+      <strong>{{ cal_month_name }} {{ cal_year }}</strong>
+      <a href="{{ url_for('journal.index', year=next_year, month=next_month) }}" class="text-link">&rarr;</a>
+    </div>
+    <div class="calendar-grid" style="gap:0.25rem;">
+      {% for wd in ['S', 'M', 'T', 'W', 'T', 'F', 'S'] %}
+        <div class="cal-weekday">{{ wd }}</div>
+      {% endfor %}
+      {% for week in weeks %}
+        {% for d in week %}
+          {% if d == 0 %}
+            <div></div>
+          {% else %}
+            {% set iso = '%04d-%02d-%02d'|format(cal_year, cal_month, d) %}
+            <a href="{{ url_for('journal.index', date=iso, year=cal_year, month=cal_month) }}"
+               class="cal-cell {% if d in entry_days %}has-entries{% endif %}"
+               style="min-height:36px; align-items:center; justify-content:center; padding:0.2rem;">
+              <span class="cal-day-num" style="font-size:0.76rem;">{{ d }}</span>
+            </a>
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    </div>
+    <p class="muted" style="font-size:0.76rem; margin:0.85rem 0 0;">Click a highlighted date to browse entries from that day.</p>
+  </aside>
+</div>
+{% endblock %}

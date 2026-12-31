@@ -1,0 +1,12 @@
+Flask>=3.0,<4.0
+Flask-SQLAlchemy>=3.1,<4.0
+Flask-Login>=0.6.3,<1.0
+Flask-WTF>=1.2,<2.0
+python-dotenv>=1.0,<2.0
+Pillow>=10.4,<13.0
+pytest>=8.0,<10.0
+
+# Optional / added in later phases for production deployment:
+# psycopg[binary]>=3.2,<4.0   # PostgreSQL driver
+# supabase>=2.0,<3.0          # Private Supabase Storage client
+# gunicorn>=22.0,<24.0        # Production WSGI server

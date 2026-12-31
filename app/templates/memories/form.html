@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Memory' if memory else 'Add Photo Memory' }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Scrapbook Entry</p>
+    <h1 class="page-title">{{ 'Edit Memory' if memory else 'New Photo Memory' }}</h1>
+  </div>
+  <a href="{{ url_for('memories.detail', memory_id=memory.id) if memory else url_for('memories.index') }}" class="btn btn-ghost">
+    <i class="bi bi-arrow-left"></i> Back
+  </a>
+</div>
+
+<form method="POST" enctype="multipart/form-data" class="paper-card" style="max-width: 820px;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  {% if not memory %}
+  <div class="ai-banner">
+    <div class="ai-banner-head">
+      <div style="display:flex; align-items:center; gap:0.55rem;">
+        <span class="ai-spark"><i class="bi bi-stars"></i></span>
+        <div>
+          <strong>AI Auto-Categorize</strong>
+          <small class="muted" style="display:block;">
+            {% if gemini_active %}
+              Gemini Vision AI is active — photos are analyzed and sorted automatically.
+            {% else %}
+              Local Smart Analyzer is active (add <code>GEMINI_API_KEY</code> in <code>.env</code> for Gemini Vision AI).
+            {% endif %}
+          </small>
+        </div>
+      </div>
+      <label class="chip-check" style="margin:0;">
+        <input type="checkbox" name="auto_categorize" id="autoCategorize" {% if auto_default %}checked{% endif %}>
+        <span>Auto-sort</span>
+      </label>
+    </div>
+
+    <div id="aiPreview" class="ai-preview" hidden aria-live="polite">
+      <div style="display:flex; gap:0.85rem; align-items:flex-start; flex-wrap:wrap;">
+        <img id="aiPreviewThumb" src="" alt="" hidden style="width:76px; height:76px; object-fit:cover; border-radius:10px; border:1px solid var(--border-gold); box-shadow:var(--shadow-frame);">
+        <div style="flex:1; min-width:180px;">
+          <div class="ai-preview-row">
+            <span class="chip chip-accent" id="aiPreviewCategory">Analyzing...</span>
+            <span class="chip" id="aiPreviewModule"></span>
+            <span class="muted" id="aiPreviewConfidence" style="font-size:0.78rem;"></span>
+          </div>
+          <p id="aiPreviewReason" class="muted" style="margin:0.4rem 0 0; font-size:0.84rem;"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  <div class="form-group">
+    <label class="form-label" for="photos">{{ 'Add More Photos' if memory else 'Upload Photographs (multiple allowed)' }}</label>
+    <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
+      <input id="photos" name="photos" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control" style="flex:1; min-width:220px;"
+             {% if not memory %}data-ai-analyze-url="{{ url_for('memories.analyze_preview') }}"{% endif %}>
+      {% if not memory %}
+        <button type="button" id="aiAnalyzeBtn" class="btn btn-secondary btn-sm">
+          <i class="bi bi-stars"></i> Analyze Photo
+        </button>
+      {% endif %}
+    </div>
+    <small class="muted">Accepted: PNG, JPG, JPEG, WEBP, GIF. Stored privately with automatic Pillow optimization.</small>
+  </div>
+
+  <div class="form-grid-2">
+    <div class="form-group">
+      <label class="form-label" for="title">Title {% if memory %}*{% else %}<span class="muted">(auto-filled by AI if blank)</span>{% endif %}</label>
+      <input id="title" name="title" type="text" {% if memory %}required{% endif %} class="form-control"
+             value="{{ memory.title if memory else '' }}" placeholder="e.g. Golden Hour Walk">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="memory_date">Memory Date *</label>
+      <input id="memory_date" name="memory_date" type="date" required class="form-control"
+             value="{{ (memory.memory_date if memory else today).isoformat() }}">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="caption">Handwritten Polaroid Caption</label>
+    <input id="caption" name="caption" type="text" class="form-control"
+           value="{{ memory.caption if memory else '' }}" placeholder="Auto-suggested by AI, or write your own">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="description">Story / Description</label>
+    <textarea id="description" name="description" rows="4" class="form-control"
+              placeholder="Write down the full memory behind these photos...">{{ memory.description if memory else '' }}</textarea>
+  </div>
+
+  <div class="form-grid-3">
+    <div class="form-group">
+      <label class="form-label" for="album_id">Category / Album</label>
+      <select id="album_id" name="album_id" class="form-control">
+        <option value="">{% if memory %}No Album{% else %}Auto-select by AI{% endif %}</option>
+        {% for alb in albums %}
+          <option value="{{ alb.id }}"
+            {% if (memory and memory.album_id == alb.id) or (not memory and preselected_album_id == alb.id) %}selected{% endif %}>
+            {{ alb.title }}
+          </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="location_name">Location</label>
+      <input id="location_name" name="location_name" type="text" class="form-control"
+             value="{{ memory.location_name if memory else '' }}" placeholder="City or place">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="tags">Tags</label>
+      <input id="tags" name="tags" type="text" class="form-control"
+             value="{{ memory.tags if memory else '' }}" placeholder="Auto-tagged by AI">
+    </div>
+  </div>
+
+  <label class="checkbox-row">
+    <input type="checkbox" name="is_favorite" {% if memory and memory.is_favorite %}checked{% endif %}>
+    <span><i class="bi bi-heart-fill"></i> Mark as a favorite memory</span>
+  </label>
+
+  <div class="header-actions">
+    <button type="submit" class="btn btn-primary">
+      <i class="bi bi-check2-circle"></i> {{ 'Save Changes' if memory else 'Save to Scrapbook' }}
+    </button>
+    <a href="{{ url_for('memories.index') }}" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
+{% endblock %}

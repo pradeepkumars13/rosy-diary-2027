@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ memory.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">
+      {{ memory.memory_date.strftime('%B %d, %Y') }}
+      {% if memory.location_name %} &middot; <i class="bi bi-geo-alt"></i> {{ memory.location_name }}{% endif %}
+    </p>
+    <h1 class="page-title">{{ memory.title }}</h1>
+  </div>
+  <div class="header-actions">
+    <form method="POST" action="{{ url_for('memories.toggle_favorite', memory_id=memory.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary">
+        <i class="bi {% if memory.is_favorite %}bi-heart-fill{% else %}bi-heart{% endif %}"></i>
+        {{ 'Favorited' if memory.is_favorite else 'Favorite' }}
+      </button>
+    </form>
+    {% if can_edit %}
+      <a href="{{ url_for('memories.edit', memory_id=memory.id) }}" class="btn btn-secondary"><i class="bi bi-pencil"></i> Edit</a>
+    {% endif %}
+    {% if can_delete %}
+      <form method="POST" action="{{ url_for('memories.delete', memory_id=memory.id) }}" onsubmit="return confirm('Delete this memory permanently?');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+{% if memory.caption %}
+  <p class="tagline" style="margin-top:-0.5rem;">&ldquo;{{ memory.caption }}&rdquo;</p>
+{% endif %}
+
+{% if memory.media_items %}
+  <div class="polaroid-grid">
+    {% for media in memory.media_items %}
+      <figure class="polaroid-card" style="margin:0; --tilt: {{ ((loop.index0 % 3) - 1) * 1.4 }}deg;">
+        <a href="{{ url_for('serve_media', media_id=media.id) }}"
+           data-lightbox-src="{{ url_for('serve_media', media_id=media.id) }}"
+           data-lightbox-caption="{{ media.caption or memory.caption or memory.title }}">
+          <div class="polaroid-media">
+            <img src="{{ url_for('serve_media', media_id=media.id, variant='thumb') }}" alt="{{ media.caption or memory.title }}">
+          </div>
+        </a>
+        <figcaption class="handwritten polaroid-caption">{{ media.caption or memory.caption or 'Click to enlarge' }}</figcaption>
+      </figure>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<div class="paper-card section-gap">
+  <h2 class="card-title">The Story</h2>
+  <p style="white-space: pre-line; margin-top: 0;">{{ memory.description or 'No additional story written for this memory yet.' }}</p>
+
+  <div class="meta-row" style="margin-top: 1rem;">
+    {% if memory.album %}
+      <a href="{{ url_for('memories.album_detail', album_id=memory.album.id) }}" class="chip chip-accent">
+        <i class="bi bi-folder2"></i> {{ memory.album.title }}
+      </a>
+    {% endif %}
+    {% for tag in memory.tag_list %}
+      <span class="chip">#{{ tag }}</span>
+    {% endfor %}
+    <span class="chip"><i class="bi bi-lock-fill"></i> Private</span>
+  </div>
+</div>
+{% endblock %}

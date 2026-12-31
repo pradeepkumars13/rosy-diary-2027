@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{{ entry.title }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+{% set m_label, m_icon = entry.mood_meta %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</p>
+    <h1 class="page-title">{{ entry.title }}</h1>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('journal.edit', entry_id=entry.id) }}" class="btn btn-secondary"><i class="bi bi-pencil"></i> Edit</a>
+    <form method="POST" action="{{ url_for('journal.delete', entry_id=entry.id) }}" onsubmit="return confirm('Delete this journal entry?');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger"><i class="bi bi-trash"></i> Delete</button>
+    </form>
+  </div>
+</div>
+
+<article class="paper-card" style="max-width: 820px;">
+  <span class="washi-tape washi-left" aria-hidden="true"></span>
+  <div class="meta-row">
+    <span class="chip chip-accent"><i class="bi {{ m_icon }}"></i> {{ m_label }}</span>
+    {% if entry.is_favorite %}<span class="chip"><i class="bi bi-heart-fill"></i> Favorite</span>{% endif %}
+    {% if entry.tags %}<span class="chip">{{ entry.tags }}</span>{% endif %}
+    <span class="chip"><i class="bi bi-lock-fill"></i> Private</span>
+  </div>
+  <hr class="soft-divider">
+  <div class="diary-body">{{ rendered_html }}</div>
+</article>
+{% endblock %}

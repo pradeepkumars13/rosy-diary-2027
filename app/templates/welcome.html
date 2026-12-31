@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="cover-stage" aria-label="Rosy Diary Royal Midnight Cover">
+  <article class="scrapbook-cover">
+    <span class="washi-tape washi-left" aria-hidden="true"></span>
+    <span class="washi-tape washi-right" aria-hidden="true"></span>
+
+    <svg class="crown-emblem-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M3 17l1.8-9 4.2 4 3-6 3 6 4.2-4L21 17H3z"/>
+      <path d="M4.5 20h15"/>
+    </svg>
+
+    <p class="eyebrow">Private {{ app_year }} Memory Vault</p>
+    <h1 class="brand-title">{{ app_name }}</h1>
+    <div class="gold-rule" aria-hidden="true"></div>
+    <p class="tagline">&ldquo;{{ app_tagline }}&rdquo;</p>
+
+    <div class="polaroid-strip" aria-hidden="true">
+      <div class="mini-polaroid">
+        <div class="mini-frame"><i class="bi bi-camera"></i></div>
+        <span class="handwritten">Photo Memories</span>
+      </div>
+      <div class="mini-polaroid">
+        <div class="mini-frame"><i class="bi bi-journal-bookmark"></i></div>
+        <span class="handwritten">Daily Journal</span>
+      </div>
+      <div class="mini-polaroid">
+        <div class="mini-frame"><i class="bi bi-trophy"></i></div>
+        <span class="handwritten">Achievements</span>
+      </div>
+    </div>
+
+    <div class="cover-actions">
+      <a href="{{ url_for('auth.register') }}" class="btn btn-primary">
+        <i class="bi bi-stars"></i> Enter the Vault
+      </a>
+      <a href="{{ url_for('auth.login') }}" class="btn btn-secondary">
+        <i class="bi bi-box-arrow-in-right"></i> Sign In
+      </a>
+    </div>
+
+    <p class="setup-note">
+      <i class="bi bi-shield-lock"></i> Encrypted, private, and curated exclusively for your {{ app_year }} legacy.
+    </p>
+  </article>
+</section>
+{% endblock %}

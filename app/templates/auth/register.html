@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Create Account — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="auth-stage">
+  <div class="auth-card auth-card-wide">
+    <span class="washi-tape washi-left" aria-hidden="true"></span>
+    <span class="washi-tape washi-right" aria-hidden="true"></span>
+
+    <div class="auth-header">
+      <p class="eyebrow">Begin Your Journey</p>
+      <h1 class="brand-title">{{ app_name }}</h1>
+      <p class="tagline">Create your private {{ app_year }} scrapbook</p>
+    </div>
+
+    <form method="POST" action="{{ url_for('auth.register') }}" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.full_name.label(class="form-label") }}
+          {{ form.full_name(class="form-control", placeholder="Your full name") }}
+          {% for err in form.full_name.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.username.label(class="form-label") }}
+          {{ form.username(class="form-control", placeholder="e.g. rosy_writes") }}
+          {% for err in form.username.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <div class="form-group">
+        {{ form.email.label(class="form-label") }}
+        {{ form.email(class="form-control", placeholder="you@example.com", autocomplete="email") }}
+        {% for err in form.email.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ form.password.label(class="form-label") }}
+          {{ form.password(class="form-control", placeholder="At least 8 characters", autocomplete="new-password") }}
+          {% for err in form.password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+
+        <div class="form-group">
+          {{ form.confirm_password.label(class="form-label") }}
+          {{ form.confirm_password(class="form-control", placeholder="Repeat password", autocomplete="new-password") }}
+          {% for err in form.confirm_password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      {{ form.submit(class="btn btn-primary btn-block") }}
+    </form>
+
+    <p class="auth-footer">
+      Already have a diary?
+      <a href="{{ url_for('auth.login') }}">Sign in here</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

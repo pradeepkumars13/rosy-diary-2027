@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Something Went Wrong — {{ app_name }}{% endblock %}
+{% block content %}
+<div class="empty-state paper-card error-card">
+  <i class="bi bi-cloud-drizzle"></i>
+  <h1 class="page-title">500 — Unexpected Error</h1>
+  <p class="muted">Something spilled on the page. Please try again in a moment.</p>
+  <a href="{{ url_for('dashboard.index') }}" class="btn btn-primary">Return Home</a>
+</div>
+{% endblock %}

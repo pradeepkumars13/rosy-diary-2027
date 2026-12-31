@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit Entry' if entry else 'New Journal Entry' }} — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Dear Diary</p>
+    <h1 class="page-title">{{ 'Edit Journal Entry' if entry else 'New Journal Entry' }}</h1>
+  </div>
+  <a href="{{ url_for('journal.index') }}" class="btn btn-ghost"><i class="bi bi-arrow-left"></i> Back</a>
+</div>
+
+<!-- AI Journal Writer Card -->
+<section class="paper-card ai-journal-card" style="max-width: 820px; margin-bottom: 1.35rem;"
+         data-ai-journal-url="{{ url_for('journal.ai_write') }}">
+  <div class="ai-banner-head" style="margin-bottom:0.65rem;">
+    <div style="display:flex; align-items:center; gap:0.55rem;">
+      <span class="ai-spark"><i class="bi bi-stars"></i></span>
+      <div>
+        <strong>AI Diary Writer</strong>
+        <small class="muted" style="display:block;">
+          {% if gemini_active %}
+            Just type or speak casually (English, Tanglish, or Tamil) — Gemini AI will write it properly for you!
+          {% else %}
+            Type casually below — Smart Formatter will polish it into a diary entry.
+          {% endif %}
+        </small>
+      </div>
+    </div>
+    <select id="aiJournalLang" class="form-control" style="width:auto; min-width:130px; padding:0.35rem 0.7rem; font-size:0.84rem;" aria-label="Output language">
+      <option value="english" selected>Output: English</option>
+      <option value="tanglish">Output: Tanglish</option>
+      <option value="tamil">Output: Tamil</option>
+    </select>
+  </div>
+
+  <textarea id="aiJournalNotes" rows="3" class="form-control"
+            placeholder="Example: inniku college la friend kooda coffee kudichen, semma fun ah irunchu, exam mark nalla vanthuchu, romba happy..."></textarea>
+
+  <div style="display:flex; gap:0.6rem; flex-wrap:wrap; align-items:center; margin-top:0.75rem;">
+    <button type="button" id="aiWriteBtn" class="btn btn-primary btn-sm">
+      <i class="bi bi-magic"></i> Write Properly with AI
+    </button>
+    <button type="button" id="aiVoiceBtn" class="btn btn-secondary btn-sm">
+      <i class="bi bi-mic-fill"></i> Speak
+    </button>
+    <span id="aiJournalStatus" class="muted" style="font-size:0.82rem;" aria-live="polite"></span>
+  </div>
+</section>
+
+<form method="POST" class="paper-card" style="max-width: 820px;">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+  <div class="form-grid-2">
+    <div class="form-group">
+      <label class="form-label" for="title">Entry Title *</label>
+      <input id="title" name="title" required class="form-control"
+             value="{{ entry.title if entry else '' }}" placeholder="e.g. Rainy Morning Tea &amp; Thoughts">
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="entry_date">Date *</label>
+      <input id="entry_date" name="entry_date" type="date" required class="form-control"
+             value="{{ (entry.entry_date if entry else today).isoformat() }}">
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label">How are you feeling?</label>
+    <div class="checkbox-chips">
+      {% set current_mood = entry.mood if entry else 'happy' %}
+      {% for code, label, icon in mood_options %}
+        <label class="chip-check">
+          <input type="radio" name="mood" value="{{ code }}" {% if current_mood == code %}checked{% endif %}>
+          <i class="bi {{ icon }}"></i><span>{{ label }}</span>
+        </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="journalContent">Your Entry *</label>
+    <div class="editor-toolbar" data-editor-for="journalContent" role="toolbar" aria-label="Text formatting">
+      <button type="button" data-md-wrap="**" title="Bold"><strong>B</strong></button>
+      <button type="button" data-md-wrap="*" title="Italic"><em>I</em></button>
+      <button type="button" data-md-wrap="__" title="Underline"><u>U</u></button>
+      <button type="button" data-md-prefix="## " title="Heading">H</button>
+      <button type="button" data-md-prefix="- " title="Bullet list">&bull; List</button>
+      <button type="button" data-md-prefix="> " title="Quote">&ldquo; Quote</button>
+    </div>
+    <textarea id="journalContent" name="content" rows="11" required class="form-control editor-textarea"
+              placeholder="Write freely — or use the AI Diary Writer above to turn casual thoughts into a proper entry.">{{ entry.content if entry else '' }}</textarea>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="tags">Tags</label>
+    <input id="tags" name="tags" class="form-control" value="{{ entry.tags if entry else '' }}" placeholder="gratitude, cozy, reflection">
+  </div>
+
+  <label class="checkbox-row">
+    <input type="checkbox" name="is_favorite" {% if entry and entry.is_favorite %}checked{% endif %}>
+    <span><i class="bi bi-heart-fill"></i> Favorite entry</span>
+  </label>
+
+  <div class="header-actions">
+    <button type="submit" class="btn btn-primary"><i class="bi bi-check2-circle"></i> Save Entry</button>
+    <a href="{{ url_for('journal.index') }}" class="btn btn-ghost">Cancel</a>
+  </div>
+</form>
+{% endblock %}

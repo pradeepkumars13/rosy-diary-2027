@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}My Profile — {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <p class="eyebrow">Account &amp; Privacy</p>
+    <h1 class="page-title">My Profile</h1>
+  </div>
+  <a href="{{ url_for('auth.download_backup') }}" class="btn btn-secondary">
+    <i class="bi bi-cloud-download"></i> Download Full Backup
+  </a>
+</div>
+
+<div class="two-col-grid">
+  <section class="paper-card">
+    <h2 class="card-title">Personal Details</h2>
+    <div class="profile-preview">
+      {% if current_user.avatar_media_id %}
+        <img src="{{ url_for('serve_media', media_id=current_user.avatar_media_id, variant='thumb') }}"
+             alt="{{ current_user.full_name }}" class="avatar-lg">
+      {% else %}
+        <div class="avatar-lg avatar-placeholder">{{ current_user.full_name[:1]|upper }}</div>
+      {% endif %}
+      <div>
+        <h3 style="margin:0;">{{ current_user.full_name }}</h3>
+        <p class="muted" style="margin:0.15rem 0 0;">@{{ current_user.username }} &middot; {{ current_user.email }}</p>
+      </div>
+    </div>
+
+    <form method="POST" enctype="multipart/form-data" novalidate>
+      {{ profile_form.hidden_tag() }}
+      <div class="form-group">
+        {{ profile_form.full_name.label(class="form-label") }}
+        {{ profile_form.full_name(class="form-control") }}
+        {% for err in profile_form.full_name.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+
+      <div class="form-group">
+        {{ profile_form.bio.label(class="form-label") }}
+        {{ profile_form.bio(class="form-control", rows="3", placeholder="A little note about your 2027 chapter...") }}
+      </div>
+
+      <div class="form-grid-2">
+        <div class="form-group">
+          {{ profile_form.theme_preference.label(class="form-label") }}
+          {{ profile_form.theme_preference(class="form-control") }}
+        </div>
+        <div class="form-group">
+          {{ profile_form.avatar.label(class="form-label") }}
+          {{ profile_form.avatar(class="form-control") }}
+          {% for err in profile_form.avatar.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+        </div>
+      </div>
+
+      <button type="submit" name="submit_profile" value="1" class="btn btn-primary">
+        <i class="bi bi-check2-circle"></i> Save Profile
+      </button>
+    </form>
+  </section>
+
+  <section class="paper-card">
+    <h2 class="card-title">Security &amp; Password</h2>
+    <p class="muted">Keep your memories private with a strong password.</p>
+    <form method="POST" novalidate>
+      {{ password_form.hidden_tag() }}
+      <div class="form-group">
+        {{ password_form.current_password.label(class="form-label") }}
+        {{ password_form.current_password(class="form-control", autocomplete="current-password") }}
+        {% for err in password_form.current_password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ password_form.new_password.label(class="form-label") }}
+        {{ password_form.new_password(class="form-control", autocomplete="new-password") }}
+        {% for err in password_form.new_password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <div class="form-group">
+        {{ password_form.confirm_password.label(class="form-label") }}
+        {{ password_form.confirm_password(class="form-control", autocomplete="new-password") }}
+        {% for err in password_form.confirm_password.errors %}<p class="field-error">{{ err }}</p>{% endfor %}
+      </div>
+      <button type="submit" name="submit_password" value="1" class="btn btn-secondary">
+        <i class="bi bi-shield-lock"></i> Update Password
+      </button>
+    </form>
+
+    <hr class="soft-divider">
+    <div class="privacy-box">
+      <i class="bi bi-lock-fill"></i>
+      <div>
+        <strong>Private by default</strong>
+        <p class="muted" style="margin:0.2rem 0 0;">All photos, journal entries, and certificates remain strictly private to your account.</p>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
