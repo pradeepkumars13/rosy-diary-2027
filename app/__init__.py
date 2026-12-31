@@ -11,6 +11,7 @@ Includes:
 
 from __future__ import annotations
 
+import hashlib
 import io
 import os
 from pathlib import Path
@@ -83,15 +84,23 @@ def create_app(config_name: str | None = None) -> Flask:
         db.create_all()
         print("ROSY DIARY database initialized.")
 
+    # Cache content-hash versions of static files once at startup (works even when mtimes are frozen on Vercel)
+    static_root = Path(app.static_folder or "")
+    asset_hashes: dict[str, str] = {}
+    for rel in ("css/style.css", "js/theme.js", "js/app.js"):
+        p = static_root / rel
+        if p.is_file():
+            asset_hashes[rel] = hashlib.sha256(p.read_bytes()).hexdigest()[:10]
+
     @app.context_processor
     def inject_app_metadata() -> dict[str, object]:
-        static_root = Path(app.static_folder or "")
-
-        def asset_v(rel_path: str) -> int:
-            try:
-                return int((static_root / rel_path).stat().st_mtime)
-            except OSError:
-                return 1
+        def asset_v(rel_path: str) -> str:
+            if app.debug:
+                try:
+                    return str(int((static_root / rel_path).stat().st_mtime))
+                except OSError:
+                    return "1"
+            return asset_hashes.get(rel_path, "1")
 
         return {
             "app_name": app.config["APP_NAME"],
@@ -147,6 +156,9 @@ def create_app(config_name: str | None = None) -> Flask:
         response.headers.setdefault("X-Content-Type-Options", "nosniff")
         response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        # Cache versioned static assets aggressively at browser & Vercel Edge CDN
+        if not app.debug and request.path.startswith("/static/") and response.status_code == 200:
+            response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
 
     @app.errorhandler(403)
