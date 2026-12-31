@@ -1,6 +1,6 @@
-"""Private media storage service supporting Local disk and Supabase Storage.
+"""Private media storage service supporting Local disk, Vercel Blob, and Supabase.
 
-All files remain private and are never served directly from ``static/``.
+All files remain private and are never exposed via public unauthenticated URLs.
 Access is always mediated by Flask routes that verify authentication and
 authorization via ``access_service``.
 """
@@ -8,6 +8,7 @@ authorization via ``access_service``.
 from __future__ import annotations
 
 import mimetypes
+import os
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -66,13 +67,48 @@ class LocalPrivateStorage:
             pass
 
 
-class SupabasePrivateStorage:
-    """Store and fetch private objects from a Supabase Storage bucket via REST API.
+class VercelBlobPrivateStorage:
+    """Store and fetch private objects in Vercel Blob using ``vercel-blob``."""
 
-    Uses standard library ``urllib`` so no heavy optional SDK is required.
-    Requires ``SUPABASE_URL``, ``SUPABASE_KEY`` (service role key), and
-    ``SUPABASE_BUCKET`` (a private bucket).
-    """
+    name = "vercel_blob"
+
+    def save_bytes(self, storage_key: str, data: bytes, content_type: str = "application/octet-stream") -> None:
+        from vercel.blob.sync import put_blob
+
+        put_blob(
+            pathname=storage_key,
+            body=data,
+            access="private",
+            content_type=content_type,
+            allow_overwrite=True,
+            add_random_suffix=False,
+        )
+
+    def read_bytes(self, storage_key: str) -> bytes:
+        from vercel.blob.sync import BlobNotFoundError, get_blob
+
+        try:
+            result = get_blob(storage_key, access="private")
+            return result.body
+        except BlobNotFoundError as exc:
+            raise FileNotFoundError(f"Blob not found: {storage_key}") from exc
+
+    def get_local_path(self, storage_key: str) -> Path | None:
+        return None
+
+    def delete(self, storage_key: str) -> None:
+        if not storage_key:
+            return
+        from vercel.blob.sync import BlobError, delete_blob
+
+        try:
+            delete_blob(storage_key)
+        except BlobError:
+            pass
+
+
+class SupabasePrivateStorage:
+    """Store and fetch private objects from a Supabase Storage bucket via REST API."""
 
     name = "supabase"
 
@@ -132,15 +168,28 @@ class SupabasePrivateStorage:
             pass
 
 
+def _has_vercel_blob_env() -> bool:
+    return bool(os.getenv("BLOB_READ_WRITE_TOKEN") or os.getenv("BLOB_STORE_ID"))
+
+
 def get_storage_backend(backend_name: str | None = None):
     """Return the active storage backend instance."""
     name = (backend_name or current_app.config.get("STORAGE_BACKEND", "local")).strip().lower()
+
+    if name == "vercel_blob":
+        return VercelBlobPrivateStorage()
+
     if name == "supabase":
         url = current_app.config.get("SUPABASE_URL", "")
         key = current_app.config.get("SUPABASE_KEY", "")
         bucket = current_app.config.get("SUPABASE_BUCKET", "rosy-diary-private")
         if url and key:
             return SupabasePrivateStorage(url=url, key=key, bucket=bucket)
+
+    # Auto-activate Vercel Blob private storage when running on Vercel with a connected store
+    if name == "local" and os.getenv("VERCEL") and _has_vercel_blob_env():
+        return VercelBlobPrivateStorage()
+
     return LocalPrivateStorage()
 
 
