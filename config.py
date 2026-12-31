@@ -24,12 +24,29 @@ WRITABLE_BASE_DIR = (Path(tempfile.gettempdir()).resolve() / "rosy_diary") if IS
 load_dotenv(BASE_DIR / ".env")
 
 
+def _resolve_raw_database_url() -> str | None:
+    """Resolve the database URL across standard and Vercel-prefixed Neon env vars."""
+    for var in (
+        "DATABASE_URL",
+        "DATABASE_URL_DATABASE_URL",
+        "DATABASE_URL_POSTGRES_URL",
+        "POSTGRES_URL",
+        "POSTGRES_PRISMA_URL",
+        "DATABASE_URL_POSTGRES_PRISMA_URL",
+    ):
+        val = (os.getenv(var) or "").strip()
+        if val:
+            return val
+    return None
+
+
 def _normalize_database_url(raw_url: str | None) -> str:
     """Return a SQLAlchemy-compatible database URL.
 
     Defaults to a local SQLite database inside instance/rosy_diary.db
     (or /tmp/rosy_diary/rosy_diary.db on read-only serverless hosts).
-    Converts legacy ``postgres://`` URLs to ``postgresql://`` for SQLAlchemy 2.x.
+    Converts ``postgres://`` and ``postgresql://`` URLs to ``postgresql+psycopg://``
+    for SQLAlchemy 2.x with psycopg v3.
     """
     if not raw_url:
         db_path = WRITABLE_BASE_DIR / "instance" / "rosy_diary.db"
@@ -70,9 +87,13 @@ class Config:
     SESSION_COOKIE_SECURE = _str_to_bool(os.getenv("SESSION_COOKIE_SECURE"), False)
     PERMANENT_SESSION_LIFETIME = timedelta(days=7)
 
-    # Database (SQLite locally, PostgreSQL-ready via DATABASE_URL)
-    SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.getenv("DATABASE_URL"))
+    # Database (SQLite locally, PostgreSQL-ready via DATABASE_URL / Neon Postgres)
+    SQLALCHEMY_DATABASE_URI = _normalize_database_url(_resolve_raw_database_url())
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {
+        "pool_pre_ping": True,
+        "pool_recycle": 280,
+    }
 
     # Uploads & media storage (uses /tmp/rosy_diary/uploads on serverless hosts)
     UPLOAD_FOLDER = str(WRITABLE_BASE_DIR / "uploads")
