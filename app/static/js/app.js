@@ -154,6 +154,14 @@
     const selectedFile = photoInput.files[0];
     showThumb(selectedFile);
 
+    // Reset cached AI result whenever a new photo is analyzed
+    const cachedCat = document.getElementById("aiCachedCategory");
+    const cachedMod = document.getElementById("aiCachedModule");
+    const cachedSrc = document.getElementById("aiCachedSource");
+    if (cachedCat) cachedCat.value = "";
+    if (cachedMod) cachedMod.value = "";
+    if (cachedSrc) cachedSrc.value = "";
+
     aiPreview.hidden = false;
     if (aiCat) aiCat.textContent = "Analyzing photo...";
     if (aiMod) aiMod.textContent = "";
@@ -202,6 +210,11 @@
         aiConf.textContent = `${data.source_label} · ${Math.round((data.confidence || 0) * 100)}% match`;
       }
       if (aiReason) aiReason.textContent = data.reason || "";
+
+      // Cache result so clicking Save does NOT call Gemini a second time
+      if (cachedCat && data.category) cachedCat.value = data.category;
+      if (cachedMod && data.target_module) cachedMod.value = data.target_module;
+      if (cachedSrc && data.source) cachedSrc.value = data.source;
 
       // Pre-fill empty fields so user edits are always preserved
       const captionInput = document.getElementById("caption");
