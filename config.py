@@ -7,6 +7,7 @@ and provides separate classes for development, testing, and production.
 from __future__ import annotations
 
 import os
+import tempfile
 from datetime import timedelta
 from pathlib import Path
 
@@ -15,6 +16,10 @@ from dotenv import load_dotenv
 # Base directory points to rosy_diary/
 BASE_DIR = Path(__file__).resolve().parent
 
+# Detect serverless environments (Vercel / AWS Lambda) where only /tmp is writable
+IS_SERVERLESS = bool(os.getenv("VERCEL") or os.getenv("AWS_LAMBDA_FUNCTION_NAME"))
+WRITABLE_BASE_DIR = (Path(tempfile.gettempdir()).resolve() / "rosy_diary") if IS_SERVERLESS else BASE_DIR
+
 # Load variables from .env if present (never overwrites real environment vars)
 load_dotenv(BASE_DIR / ".env")
 
@@ -22,11 +27,12 @@ load_dotenv(BASE_DIR / ".env")
 def _normalize_database_url(raw_url: str | None) -> str:
     """Return a SQLAlchemy-compatible database URL.
 
-    Defaults to a local SQLite database inside instance/rosy_diary.db.
+    Defaults to a local SQLite database inside instance/rosy_diary.db
+    (or /tmp/rosy_diary/rosy_diary.db on read-only serverless hosts).
     Converts legacy ``postgres://`` URLs to ``postgresql://`` for SQLAlchemy 2.x.
     """
     if not raw_url:
-        db_path = BASE_DIR / "instance" / "rosy_diary.db"
+        db_path = WRITABLE_BASE_DIR / "instance" / "rosy_diary.db"
         return f"sqlite:///{db_path.as_posix()}"
 
     if raw_url.startswith("postgres://"):
@@ -66,8 +72,8 @@ class Config:
     SQLALCHEMY_DATABASE_URI = _normalize_database_url(os.getenv("DATABASE_URL"))
     SQLALCHEMY_TRACK_MODIFICATIONS = False
 
-    # Uploads & media storage
-    UPLOAD_FOLDER = str(BASE_DIR / "uploads")
+    # Uploads & media storage (uses /tmp/rosy_diary/uploads on serverless hosts)
+    UPLOAD_FOLDER = str(WRITABLE_BASE_DIR / "uploads")
     MAX_CONTENT_LENGTH = int(os.getenv("MAX_UPLOAD_SIZE_MB", "50")) * 1024 * 1024
     ALLOWED_IMAGE_EXTENSIONS = frozenset({"png", "jpg", "jpeg", "webp", "gif"})
     ALLOWED_VIDEO_EXTENSIONS = frozenset({"mp4", "webm", "mov"})
