@@ -117,6 +117,7 @@ class ProductionConfig(Config):
     DEBUG = False
     ENV_NAME = "production"
     SESSION_COOKIE_SECURE = True
+    SEND_FILE_MAX_AGE_DEFAULT = 31536000  # 1 year (safe with ?v=<hash> cache busting)
 
 
 CONFIG_BY_NAME: dict[str, type[Config]] = {
