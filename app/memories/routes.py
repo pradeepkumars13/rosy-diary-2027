@@ -22,6 +22,7 @@ from app.services.access_service import (
 )
 from app.services.ai_service import (
     CATEGORY_META,
+    PhotoAnalysis,
     analyze_photo_memory,
     is_gemini_configured,
 )
@@ -157,25 +158,41 @@ def create():
 
         analysis = None
         if auto_categorize and files:
-            first_file = files[0]
-            first_file.stream.seek(0)
-            preview_bytes = first_file.stream.read(15 * 1024 * 1024)
-            first_file.stream.seek(0)
-            analysis = analyze_photo_memory(preview_bytes, filename=first_file.filename, hint_title=title)
+            cached_cat = (request.form.get("ai_cached_category") or "").strip()
+            cached_mod = (request.form.get("ai_cached_module") or "").strip().lower()
+            cached_src = (request.form.get("ai_cached_source") or "local").strip().lower()
 
-            if not title:
-                title = analysis.title
-            if not caption:
-                caption = analysis.caption
-            if not description and analysis.description:
-                description = analysis.description
-            if analysis.tags_csv:
-                existing_tags = [t.strip().lower() for t in tags.split(",") if t.strip()]
-                for t in analysis.tags_csv.split(","):
-                    t_clean = t.strip().lower()
-                    if t_clean and t_clean not in existing_tags:
-                        existing_tags.append(t_clean)
-                tags = ", ".join(existing_tags)[:255]
+            if cached_cat in CATEGORY_META and cached_mod in {"photo", "achievement"}:
+                # Reuse the live preview result to avoid a slow duplicate Gemini API call
+                analysis = PhotoAnalysis(
+                    category=cached_cat,
+                    target_module=cached_mod,
+                    title=title or f"{cached_cat} Moment",
+                    caption=caption or "Saved to remember forever",
+                    description=description,
+                    tags=[t.strip() for t in tags.split(",") if t.strip()],
+                    source="gemini" if cached_src == "gemini" else "local",
+                )
+            else:
+                first_file = files[0]
+                first_file.stream.seek(0)
+                preview_bytes = first_file.stream.read(15 * 1024 * 1024)
+                first_file.stream.seek(0)
+                analysis = analyze_photo_memory(preview_bytes, filename=first_file.filename, hint_title=title)
+
+                if not title:
+                    title = analysis.title
+                if not caption:
+                    caption = analysis.caption
+                if not description and analysis.description:
+                    description = analysis.description
+                if analysis.tags_csv:
+                    existing_tags = [t.strip().lower() for t in tags.split(",") if t.strip()]
+                    for t in analysis.tags_csv.split(","):
+                        t_clean = t.strip().lower()
+                        if t_clean and t_clean not in existing_tags:
+                            existing_tags.append(t_clean)
+                    tags = ", ".join(existing_tags)[:255]
 
         # Smart route: Certificates/Awards detected by AI -> Achievements module
         if analysis and analysis.target_module == "achievement" and album is None:
