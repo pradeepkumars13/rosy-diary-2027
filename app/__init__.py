@@ -21,7 +21,7 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 
 from app.extensions import csrf, db, login_manager
-from config import CONFIG_BY_NAME, DevelopmentConfig
+from config import CONFIG_BY_NAME, WRITABLE_BASE_DIR, DevelopmentConfig, IS_SERVERLESS
 
 
 @event.listens_for(Engine, "connect")
@@ -36,7 +36,11 @@ def create_app(config_name: str | None = None) -> Flask:
     env_name = (config_name or os.getenv("FLASK_ENV", "development")).strip().lower()
     config_class = CONFIG_BY_NAME.get(env_name, DevelopmentConfig)
 
-    app = Flask(__name__, instance_relative_config=True)
+    flask_kwargs: dict[str, object] = {"instance_relative_config": True}
+    if IS_SERVERLESS:
+        flask_kwargs["instance_path"] = str(WRITABLE_BASE_DIR / "instance")
+
+    app = Flask(__name__, **flask_kwargs)
     app.config.from_object(config_class)
 
     if env_name == "production" and not app.config.get("SECRET_KEY"):
