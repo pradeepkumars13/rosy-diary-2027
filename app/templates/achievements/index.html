@@ -9,8 +9,8 @@
   </div>
 </div>
 
-<div class="two-col-grid" style="grid-template-columns: 380px minmax(0, 1fr);">
-  <section class="paper-card" style="align-self:start;">
+<div class="two-col-grid achievements-layout">
+  <section class="paper-card achievements-form-card">
     <h2 class="card-title">Log an Achievement</h2>
     <form method="POST" enctype="multipart/form-data">
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -62,14 +62,38 @@
                 <button type="submit" class="btn btn-ghost btn-sm"><i class="bi bi-trash"></i></button>
               </form>
             </div>
-            <h3 style="margin:0 0 0.35rem;">{{ ach.title }}</h3>
+            <h3 class="timeline-title">{{ ach.title }}</h3>
             {% if ach.description %}<p class="muted" style="margin:0 0 0.65rem;">{{ ach.description }}</p>{% endif %}
             {% if ach.certificates %}
-              <div class="meta-row" style="margin-bottom:0;">
+              <div class="polaroid-grid cert-preview-grid {% if ach.certificates|length == 1 %}cert-single{% endif %}">
                 {% for cert in ach.certificates %}
-                  <a href="{{ url_for('serve_media', media_id=cert.id) }}" target="_blank" class="chip">
-                    <i class="bi bi-file-earmark-check"></i> View Certificate ({{ cert.original_filename }})
-                  </a>
+                  <figure class="polaroid-card cert-preview-card" style="margin:0;">
+                    {% if cert.media_type == 'image' %}
+                      <a href="{{ url_for('serve_media', media_id=cert.id) }}"
+                         class="polaroid-link"
+                         data-lightbox-src="{{ url_for('serve_media', media_id=cert.id) }}"
+                         data-lightbox-caption="{{ cert.caption or ach.title }}">
+                        <div class="polaroid-media cert-media">
+                          <img src="{{ url_for('serve_media', media_id=cert.id, variant='thumb') }}"
+                               alt="{{ cert.caption or ach.title }}" loading="lazy">
+                        </div>
+                        <figcaption class="handwritten polaroid-caption">{{ cert.caption or ach.title }}</figcaption>
+                        <span class="polaroid-date"><i class="bi bi-arrows-fullscreen"></i> Tap to preview</span>
+                      </a>
+                    {% else %}
+                      <a href="{{ url_for('serve_media', media_id=cert.id) }}"
+                         target="_blank"
+                         rel="noopener"
+                         class="polaroid-link">
+                        <div class="polaroid-media cert-media cert-pdf-frame">
+                          <i class="bi bi-file-earmark-pdf-fill"></i>
+                          <span>PDF Certificate</span>
+                        </div>
+                        <figcaption class="handwritten polaroid-caption">{{ cert.original_filename }}</figcaption>
+                        <span class="polaroid-date"><i class="bi bi-box-arrow-up-right"></i> Open PDF</span>
+                      </a>
+                    {% endif %}
+                  </figure>
                 {% endfor %}
               </div>
             {% endif %}
