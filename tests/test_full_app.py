@@ -159,20 +159,33 @@ def test_photo_memories_albums_timeline_and_privacy(app, client):
     )
     assert "not a valid image" in res_bad.get_data(as_text=True)
 
-    # Timeline 2027 & album ZIP download
+    # Timeline 2027, 2026 & All Years + album ZIP download
     assert "Cherry Blossom Picnic" in client.get("/memories/timeline?year=2027&month=4").get_data(as_text=True)
+    assert "Cherry Blossom Picnic" in client.get("/memories/timeline?year=all").get_data(as_text=True)
+    assert "Cherry Blossom Picnic" not in client.get("/memories/timeline?year=2026").get_data(as_text=True)
     res_zip = client.get(f"/memories/albums/{album_id}/download")
     assert res_zip.status_code == 200
     with zipfile.ZipFile(io.BytesIO(res_zip.data)) as zf:
         assert "manifest.txt" in zf.namelist()
         assert len(zf.namelist()) == 3
 
-    # Strict privacy: another user cannot view Alice's memory, album, or media
+    # Strict privacy: another user cannot view Alice's memory, album, or media, or delete a photo
     _logout(client)
     _register(client, "Bob", "bob", "bob@example.com")
     assert client.get(f"/memories/{mem_id}").status_code == 403
     assert client.get(f"/memories/albums/{album_id}").status_code == 403
     assert client.get(f"/media/{media_id}").status_code == 403
+    assert client.post(f"/memories/{mem_id}/media/{media_id}/delete").status_code == 403
+
+    # Owner can delete a single photo without deleting the entire memory
+    _logout(client)
+    _login(client, "alice@example.com")
+    res_del_one = client.post(f"/memories/{mem_id}/media/{media_id}/delete", follow_redirects=True)
+    assert res_del_one.status_code == 200
+    with app.app_context():
+        remaining = db.session.get(Memory, mem_id)
+        assert remaining is not None
+        assert len(remaining.media_items) == 1
 
 
 def test_journal_xss_safety_and_export(app, client):
@@ -197,8 +210,19 @@ def test_journal_xss_safety_and_export(app, client):
     assert b"Quiet Sunday" in client.get("/journal/export/md").data
     assert b"Quiet Sunday" in client.get("/journal/export/json").data
 
-    # Journal entry also appears in Timeline 2027
+    # Journal entry also appears in Timeline 2027 and has quick Delete/Edit on list page
     assert "Quiet Sunday" in client.get("/memories/timeline?year=2027&category=journal").get_data(as_text=True)
+    list_html = client.get("/journal/").get_data(as_text=True)
+    assert "/delete" in list_html
+    assert "/edit" in list_html
+
+    # Delete entry from list route
+    with app.app_context():
+        from app.models import Journal
+        entry_id = Journal.query.filter_by(title="Quiet Sunday").first().id
+    res_del = client.post(f"/journal/{entry_id}/delete", follow_redirects=True)
+    assert res_del.status_code == 200
+    assert "Quiet Sunday" not in client.get("/journal/").get_data(as_text=True)
 
 
 def test_achievements_certificate_and_backup(app, client):
