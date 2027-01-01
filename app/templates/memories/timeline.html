@@ -1,12 +1,23 @@
 {% extends "base.html" %}
-{% block title %}Timeline {{ year }} — {{ app_name }}{% endblock %}
+{% block title %}Timeline {% if year == 'all' %}All Years{% else %}{{ year }}{% endif %} — {{ app_name }}{% endblock %}
 
 {% block content %}
 <div class="page-header">
   <div>
     <p class="eyebrow">Chronological Journey</p>
-    <h1 class="page-title">{{ year }} Memory Timeline</h1>
+    <h1 class="page-title">{% if year == 'all' %}All Years{% else %}{{ year }}{% endif %} Memory Timeline</h1>
   </div>
+  <form method="GET" action="{{ url_for('memories.timeline') }}" class="header-actions" style="gap:0.5rem;">
+    {% if month %}<input type="hidden" name="month" value="{{ month }}">{% endif %}
+    {% if category and category != 'all' %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+    <label for="timelineYear" class="muted" style="font-size:0.82rem;">Year:</label>
+    <select id="timelineYear" name="year" class="form-control" style="width:auto; min-width:130px; padding:0.45rem 0.85rem;" onchange="this.form.submit()">
+      <option value="all" {% if year == 'all' %}selected{% endif %}>All Years</option>
+      {% for yr in available_years %}
+        <option value="{{ yr }}" {% if selected_year == yr %}selected{% endif %}>{{ yr }}</option>
+      {% endfor %}
+    </select>
+  </form>
 </div>
 
 <div class="paper-card" style="margin-bottom:1.25rem;">
