@@ -12,7 +12,7 @@ from sqlalchemy import extract, func, or_
 
 from app.extensions import db
 from app.memories import memories_bp
-from app.models import Achievement, Album, Journal, Memory
+from app.models import Achievement, Album, Journal, Media, Memory
 from app.services.access_service import (
     can_delete_memory,
     can_edit_memory,
@@ -367,6 +367,27 @@ def delete(memory_id: int):
     return redirect(url_for("memories.index"))
 
 
+@memories_bp.route("/<int:memory_id>/media/<int:media_id>/delete", methods=["POST"])
+@login_required
+def delete_media_item(memory_id: int, media_id: int):
+    """Remove a single photo from a memory without deleting the entire memory."""
+    memory = db.session.get(Memory, memory_id) or abort(404)
+    if not can_delete_memory(current_user, memory):
+        abort(403)
+    media = db.session.get(Media, media_id) or abort(404)
+    if media.memory_id != memory.id or media.owner_id != current_user.id:
+        abort(403)
+
+    delete_media_files(media)
+    db.session.delete(media)
+    db.session.commit()
+    flash("Photo removed from this memory.", "info")
+    next_url = request.form.get("next") or url_for("memories.detail", memory_id=memory.id)
+    if not next_url.startswith("/"):
+        next_url = url_for("memories.detail", memory_id=memory.id)
+    return redirect(next_url)
+
+
 @memories_bp.route("/<int:memory_id>/favorite", methods=["POST"])
 @login_required
 def toggle_favorite(memory_id: int):
@@ -438,13 +459,37 @@ def download_album(album_id: int):
     return send_file(buf, as_attachment=True, download_name=filename, mimetype="application/zip")
 
 
-# ---------------- Timeline 2027 ----------------
+# ---------------- Timeline ----------------
 @memories_bp.route("/timeline")
 @login_required
 def timeline():
-    year = request.args.get("year", 2027, type=int)
+    raw_year = (request.args.get("year") or "2027").strip().lower()
+    if raw_year == "all":
+        selected_year: int | None = None
+        year_param = "all"
+    else:
+        try:
+            selected_year = int(raw_year)
+            year_param = str(selected_year)
+        except ValueError:
+            selected_year = 2027
+            year_param = "2027"
+
     month = request.args.get("month", type=int)
     cat = (request.args.get("category") or "all").strip().lower()
+
+    # Build available years dynamically (always include 2026 & 2027)
+    year_set = {2026, 2027}
+    for model, user_col, date_col in [
+        (Memory, Memory.owner_id, Memory.memory_date),
+        (Journal, Journal.user_id, Journal.entry_date),
+        (Achievement, Achievement.user_id, Achievement.achieved_date),
+    ]:
+        rows = model.query.with_entities(extract("year", date_col)).filter(user_col == current_user.id).distinct().all()
+        for (yr,) in rows:
+            if yr is not None:
+                year_set.add(int(yr))
+    available_years = sorted(year_set, reverse=True)
 
     items: list[dict] = []
 
@@ -452,8 +497,9 @@ def timeline():
         q = Memory.query.filter(
             Memory.owner_id == current_user.id,
             Memory.category == "photo",
-            extract("year", Memory.memory_date) == year,
         )
+        if selected_year is not None:
+            q = q.filter(extract("year", Memory.memory_date) == selected_year)
         if month:
             q = q.filter(extract("month", Memory.memory_date) == month)
         for m in q.all():
@@ -468,7 +514,9 @@ def timeline():
             })
 
     if cat in {"all", "journal"}:
-        q = Journal.query.filter(Journal.user_id == current_user.id, extract("year", Journal.entry_date) == year)
+        q = Journal.query.filter(Journal.user_id == current_user.id)
+        if selected_year is not None:
+            q = q.filter(extract("year", Journal.entry_date) == selected_year)
         if month:
             q = q.filter(extract("month", Journal.entry_date) == month)
         for j in q.all():
@@ -484,7 +532,9 @@ def timeline():
             })
 
     if cat in {"all", "achievement"}:
-        q = Achievement.query.filter(Achievement.user_id == current_user.id, extract("year", Achievement.achieved_date) == year)
+        q = Achievement.query.filter(Achievement.user_id == current_user.id)
+        if selected_year is not None:
+            q = q.filter(extract("year", Achievement.achieved_date) == selected_year)
         if month:
             q = q.filter(extract("month", Achievement.achieved_date) == month)
         for a in q.all():
@@ -500,4 +550,13 @@ def timeline():
 
     items.sort(key=lambda x: x["date"], reverse=True)
     months = [(m, calendar.month_abbr[m]) for m in range(1, 13)]
-    return render_template("memories/timeline.html", items=items, year=year, month=month, category=cat, months=months)
+    return render_template(
+        "memories/timeline.html",
+        items=items,
+        year=year_param,
+        selected_year=selected_year,
+        available_years=available_years,
+        month=month,
+        category=cat,
+        months=months,
+    )
