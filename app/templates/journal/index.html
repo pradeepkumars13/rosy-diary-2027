@@ -14,10 +14,10 @@
   </div>
 </div>
 
-<div class="two-col-grid" style="grid-template-columns: minmax(0, 1fr) 310px;">
-  <div>
+<div class="two-col-grid journal-layout">
+  <div class="journal-main">
     <form method="GET" class="filter-bar paper-card">
-      <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Search journal entries...">
+      <input type="text" name="q" value="{{ filters.q }}" class="form-control filter-search" placeholder="Search journal entries...">
       <select name="mood" class="form-control">
         <option value="">All Moods</option>
         {% for code, label, icon in mood_options %}
@@ -31,29 +31,29 @@
     </form>
 
     {% if entries %}
-      <div style="display:flex; flex-direction:column; gap:1rem;">
+      <div class="card-stack">
         {% for entry in entries %}
           {% set m_label, m_icon = entry.mood_meta %}
-          <article class="paper-card">
-            <div class="section-head" style="margin-bottom:0.4rem;">
+          <article class="paper-card journal-entry-card">
+            <div class="section-head journal-card-head">
               <div class="meta-row" style="margin-bottom:0;">
                 <span class="chip chip-accent"><i class="bi {{ m_icon }}"></i> {{ m_label }}</span>
-                <span class="muted">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</span>
+                <span class="muted">{{ entry.entry_date.strftime('%b %d, %Y') }}</span>
                 {% if entry.is_favorite %}<span class="chip"><i class="bi bi-heart-fill"></i></span>{% endif %}
               </div>
-              <div class="header-actions" style="gap:0.4rem;">
+              <div class="header-actions journal-card-actions">
                 <a href="{{ url_for('journal.edit', entry_id=entry.id) }}" class="btn btn-ghost btn-sm" title="Edit entry" aria-label="Edit {{ entry.title }}">
-                  <i class="bi bi-pencil"></i> Edit
+                  <i class="bi bi-pencil"></i> <span>Edit</span>
                 </a>
                 <form method="POST" action="{{ url_for('journal.delete', entry_id=entry.id) }}" onsubmit="return confirm('Delete this journal entry permanently?');">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                   <button type="submit" class="btn btn-danger btn-sm" title="Delete entry" aria-label="Delete {{ entry.title }}">
-                    <i class="bi bi-trash"></i> Delete
+                    <i class="bi bi-trash"></i> <span>Delete</span>
                   </button>
                 </form>
               </div>
             </div>
-            <h2 style="margin:0 0 0.45rem; font-size:1.35rem;">
+            <h2 class="journal-entry-title">
               <a href="{{ url_for('journal.detail', entry_id=entry.id) }}">{{ entry.title }}</a>
             </h2>
             <p class="muted" style="margin:0;">{{ entry.content[:240] }}{% if entry.content|length > 240 %}&hellip;{% endif %}</p>
@@ -70,7 +70,7 @@
     {% endif %}
   </div>
 
-  <aside class="paper-card" style="align-self:start;">
+  <aside class="paper-card journal-calendar-card">
     <div class="section-head" style="margin-bottom:0.65rem;">
       <a href="{{ url_for('journal.index', year=prev_year, month=prev_month) }}" class="text-link">&larr;</a>
       <strong>{{ cal_month_name }} {{ cal_year }}</strong>
