@@ -113,8 +113,9 @@
     });
   });
 
-  // Live AI photo analysis preview on upload form
+  // Live AI photo analysis preview + client-side image compression on upload form
   const photoInput = document.getElementById("photos");
+  const compressStatus = document.getElementById("compressStatus");
   const analyzeBtn = document.getElementById("aiAnalyzeBtn");
   const autoCheck = document.getElementById("autoCategorize");
   const aiPreview = document.getElementById("aiPreview");
@@ -123,6 +124,94 @@
   const aiMod = document.getElementById("aiPreviewModule");
   const aiConf = document.getElementById("aiPreviewConfidence");
   const aiReason = document.getElementById("aiPreviewReason");
+
+  function formatBytes(bytes) {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function compressImageFile(file, maxSide = 1920, quality = 0.85) {
+    return new Promise((resolve) => {
+      if (!file || !file.type.startsWith("image/") || file.type === "image/gif") {
+        resolve(file);
+        return;
+      }
+      const img = new Image();
+      const objUrl = URL.createObjectURL(file);
+      img.onload = () => {
+        URL.revokeObjectURL(objUrl);
+        let { width, height } = img;
+        const needsResize = Math.max(width, height) > maxSide;
+        if (!needsResize && file.size < 450 * 1024) {
+          resolve(file);
+          return;
+        }
+        if (needsResize) {
+          const scale = maxSide / Math.max(width, height);
+          width = Math.round(width * scale);
+          height = Math.round(height * scale);
+        }
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          resolve(file);
+          return;
+        }
+        ctx.fillStyle = "#FFFFFF";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        canvas.toBlob(
+          (blob) => {
+            if (!blob || blob.size >= file.size) {
+              resolve(file);
+              return;
+            }
+            const baseName = file.name.replace(/\.[^.]+$/, "") || "photo";
+            resolve(new File([blob], `${baseName}.jpg`, { type: "image/jpeg", lastModified: Date.now() }));
+          },
+          "image/jpeg",
+          quality
+        );
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objUrl);
+        resolve(file);
+      };
+      img.src = objUrl;
+    });
+  }
+
+  async function compressSelectedPhotos() {
+    if (!photoInput || !photoInput.files || !photoInput.files.length) return;
+    if (!photoInput.hasAttribute("data-compress-images") || typeof DataTransfer === "undefined") return;
+
+    const originals = Array.from(photoInput.files);
+    const beforeTotal = originals.reduce((sum, f) => sum + f.size, 0);
+    if (compressStatus) compressStatus.textContent = "Optimizing photo(s) for faster upload...";
+
+    const processed = await Promise.all(originals.map((f) => compressImageFile(f)));
+    const afterTotal = processed.reduce((sum, f) => sum + f.size, 0);
+
+    try {
+      const dt = new DataTransfer();
+      processed.forEach((f) => dt.items.add(f));
+      photoInput.files = dt.files;
+    } catch (_err) {
+      // Browser prevented programmatic FileList replacement; keep originals
+    }
+
+    if (compressStatus) {
+      if (afterTotal < beforeTotal) {
+        const pct = Math.round(((beforeTotal - afterTotal) / beforeTotal) * 100);
+        compressStatus.textContent = `Optimized ${processed.length} photo(s): ${formatBytes(beforeTotal)} -> ${formatBytes(afterTotal)} (${pct}% smaller, ready for fast upload).`;
+      } else {
+        compressStatus.textContent = `${processed.length} photo(s) ready (${formatBytes(beforeTotal)}).`;
+      }
+    }
+  }
 
   let activeObjectUrl = null;
 
@@ -232,9 +321,14 @@
     }
   }
 
-  if (photoInput && photoInput.hasAttribute("data-ai-analyze-url")) {
-    photoInput.addEventListener("change", () => {
-      if (!autoCheck || autoCheck.checked) runAiPreview(false);
+  if (photoInput) {
+    photoInput.addEventListener("change", async () => {
+      if (photoInput.hasAttribute("data-compress-images")) {
+        await compressSelectedPhotos();
+      }
+      if (photoInput.hasAttribute("data-ai-analyze-url") && (!autoCheck || autoCheck.checked)) {
+        runAiPreview(false);
+      }
     });
   }
   if (analyzeBtn) {
