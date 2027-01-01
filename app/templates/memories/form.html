@@ -58,8 +58,8 @@
 
   <div class="form-group">
     <label class="form-label" for="photos">{{ 'Add More Photos' if memory else 'Upload Photographs (multiple allowed)' }}</label>
-    <div style="display:flex; gap:0.65rem; flex-wrap:wrap; align-items:center;">
-      <input id="photos" name="photos" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control" style="flex:1; min-width:220px;"
+    <div class="upload-input-row">
+      <input id="photos" name="photos" type="file" multiple accept=".png,.jpg,.jpeg,.webp,.gif" class="form-control"
              data-compress-images="1"
              {% if not memory %}data-ai-analyze-url="{{ url_for('memories.analyze_preview') }}"{% endif %}>
       {% if not memory %}
