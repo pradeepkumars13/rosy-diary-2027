@@ -9,6 +9,7 @@ from datetime import date
 from flask import abort, current_app, flash, jsonify, redirect, render_template, request, send_file, url_for
 from flask_login import current_user, login_required
 from sqlalchemy import extract, func, or_
+from sqlalchemy.orm import selectinload
 
 from app.extensions import db
 from app.memories import memories_bp
@@ -66,7 +67,7 @@ def index():
     if fav_only:
         query = query.filter(Memory.is_favorite.is_(True))
 
-    memories = query.order_by(Memory.memory_date.desc(), Memory.created_at.desc()).all()
+    memories = query.options(selectinload(Memory.media_items)).order_by(Memory.memory_date.desc(), Memory.created_at.desc()).all()
     albums = Album.query.filter_by(owner_id=current_user.id).order_by(Album.title.asc()).all()
     months = [(m, calendar.month_name[m]) for m in range(1, 13)]
 
@@ -433,7 +434,12 @@ def album_detail(album_id: int):
     album = db.session.get(Album, album_id) or abort(404)
     if not can_view_album(current_user, album):
         abort(403)
-    memories = album.memories.filter_by(category="photo").order_by(Memory.memory_date.desc(), Memory.created_at.desc()).all()
+    memories = (
+        album.memories.options(selectinload(Memory.media_items))
+        .filter_by(category="photo")
+        .order_by(Memory.memory_date.desc(), Memory.created_at.desc())
+        .all()
+    )
     return render_template("memories/album_detail.html", album=album, memories=memories)
 
 
@@ -494,7 +500,7 @@ def timeline():
     items: list[dict] = []
 
     if cat in {"all", "photo"}:
-        q = Memory.query.filter(
+        q = Memory.query.options(selectinload(Memory.media_items)).filter(
             Memory.owner_id == current_user.id,
             Memory.category == "photo",
         )
