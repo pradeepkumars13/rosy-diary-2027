@@ -10,7 +10,6 @@ import io
 from pathlib import Path
 
 from flask import current_app
-from PIL import Image, ImageOps, UnidentifiedImageError
 from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
@@ -42,6 +41,8 @@ def _read_upload_bytes(file_storage: FileStorage, max_bytes: int) -> bytes:
 
 
 def _process_image_bytes(raw_bytes: bytes, ext: str) -> tuple[bytes, bytes, int, int, str, str]:
+    from PIL import Image, ImageOps, UnidentifiedImageError
+
     try:
         with Image.open(io.BytesIO(raw_bytes)) as img:
             img = ImageOps.exif_transpose(img)
