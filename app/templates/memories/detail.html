@@ -38,6 +38,18 @@
   <div class="polaroid-grid">
     {% for media in memory.media_items %}
       <figure class="polaroid-card" style="margin:0; --tilt: {{ ((loop.index0 % 3) - 1) * 1.4 }}deg;">
+        {% if can_delete %}
+          <form method="POST"
+                action="{{ url_for('memories.delete_media_item', memory_id=memory.id, media_id=media.id) }}"
+                onsubmit="return confirm('Remove this photo from the memory?');"
+                style="position:absolute; top:1.1rem; right:1.1rem; z-index:4;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="next" value="{{ url_for('memories.detail', memory_id=memory.id) }}">
+            <button type="submit" class="media-delete-btn" title="Remove this photo" aria-label="Remove photo">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        {% endif %}
         <a href="{{ url_for('serve_media', media_id=media.id) }}"
            data-lightbox-src="{{ url_for('serve_media', media_id=media.id) }}"
            data-lightbox-caption="{{ media.caption or memory.caption or memory.title }}">
