@@ -7,9 +7,11 @@ from datetime import date
 
 from flask import render_template
 from flask_login import current_user, login_required
-from sqlalchemy import extract, func
+from sqlalchemy import extract, func, select
+from sqlalchemy.orm import selectinload
 
 from app.dashboard import dashboard_bp
+from app.extensions import db
 from app.models import Achievement, Journal, Memory
 
 
@@ -26,13 +28,28 @@ def home():
     today = date.today()
     stats_year = 2027
 
-    photo_count = Memory.query.filter_by(owner_id=current_user.id, category="photo").count()
-    journal_count = Journal.query.filter_by(user_id=current_user.id).count()
-    achievement_count = Achievement.query.filter_by(user_id=current_user.id).count()
+    # Combine all 3 total counts into a single SQL round-trip
+    counts_stmt = select(
+        select(func.count(Memory.id))
+        .where(Memory.owner_id == current_user.id, Memory.category == "photo")
+        .scalar_subquery(),
+        select(func.count(Journal.id))
+        .where(Journal.user_id == current_user.id)
+        .scalar_subquery(),
+        select(func.count(Achievement.id))
+        .where(Achievement.user_id == current_user.id)
+        .scalar_subquery(),
+    )
+    photo_count, journal_count, achievement_count = db.session.execute(counts_stmt).one()
+    photo_count = int(photo_count or 0)
+    journal_count = int(journal_count or 0)
+    achievement_count = int(achievement_count or 0)
     total_memories = photo_count + journal_count + achievement_count
 
+    # Eager-load media_items to eliminate N+1 lazy queries per Polaroid card
     recent_photos = (
-        Memory.query.filter_by(owner_id=current_user.id, category="photo")
+        Memory.query.options(selectinload(Memory.media_items))
+        .filter_by(owner_id=current_user.id, category="photo")
         .order_by(Memory.memory_date.desc(), Memory.created_at.desc())
         .limit(6)
         .all()
@@ -49,20 +66,25 @@ def home():
         .all()
     )
 
-    # Monthly 2027 memory statistics (Jan–Dec)
+    # Monthly 2027 statistics combined into 1 UNION ALL query instead of 3 round-trips
     monthly_counts = [0] * 12
-    for model, user_col, date_col in [
-        (Memory, Memory.owner_id, Memory.memory_date),
-        (Journal, Journal.user_id, Journal.entry_date),
-        (Achievement, Achievement.user_id, Achievement.achieved_date),
-    ]:
-        rows = (
-            model.query.with_entities(extract("month", date_col), func.count(model.id))
-            .filter(user_col == current_user.id, extract("year", date_col) == stats_year)
-            .group_by(extract("month", date_col))
-            .all()
-        )
-        for month_num, cnt in rows:
+    mem_m = (
+        select(extract("month", Memory.memory_date).label("m"), func.count(Memory.id).label("c"))
+        .where(Memory.owner_id == current_user.id, extract("year", Memory.memory_date) == stats_year)
+        .group_by(extract("month", Memory.memory_date))
+    )
+    jrn_m = (
+        select(extract("month", Journal.entry_date).label("m"), func.count(Journal.id).label("c"))
+        .where(Journal.user_id == current_user.id, extract("year", Journal.entry_date) == stats_year)
+        .group_by(extract("month", Journal.entry_date))
+    )
+    ach_m = (
+        select(extract("month", Achievement.achieved_date).label("m"), func.count(Achievement.id).label("c"))
+        .where(Achievement.user_id == current_user.id, extract("year", Achievement.achieved_date) == stats_year)
+        .group_by(extract("month", Achievement.achieved_date))
+    )
+    for month_num, cnt in db.session.execute(mem_m.union_all(jrn_m, ach_m)).all():
+        if month_num is not None:
             idx = int(month_num) - 1
             if 0 <= idx < 12:
                 monthly_counts[idx] += int(cnt)
