@@ -35,10 +35,23 @@
         {% for entry in entries %}
           {% set m_label, m_icon = entry.mood_meta %}
           <article class="paper-card">
-            <div class="meta-row">
-              <span class="chip chip-accent"><i class="bi {{ m_icon }}"></i> {{ m_label }}</span>
-              <span class="muted">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</span>
-              {% if entry.is_favorite %}<span class="chip"><i class="bi bi-heart-fill"></i></span>{% endif %}
+            <div class="section-head" style="margin-bottom:0.4rem;">
+              <div class="meta-row" style="margin-bottom:0;">
+                <span class="chip chip-accent"><i class="bi {{ m_icon }}"></i> {{ m_label }}</span>
+                <span class="muted">{{ entry.entry_date.strftime('%A, %B %d, %Y') }}</span>
+                {% if entry.is_favorite %}<span class="chip"><i class="bi bi-heart-fill"></i></span>{% endif %}
+              </div>
+              <div class="header-actions" style="gap:0.4rem;">
+                <a href="{{ url_for('journal.edit', entry_id=entry.id) }}" class="btn btn-ghost btn-sm" title="Edit entry" aria-label="Edit {{ entry.title }}">
+                  <i class="bi bi-pencil"></i> Edit
+                </a>
+                <form method="POST" action="{{ url_for('journal.delete', entry_id=entry.id) }}" onsubmit="return confirm('Delete this journal entry permanently?');">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-danger btn-sm" title="Delete entry" aria-label="Delete {{ entry.title }}">
+                    <i class="bi bi-trash"></i> Delete
+                  </button>
+                </form>
+              </div>
             </div>
             <h2 style="margin:0 0 0.45rem; font-size:1.35rem;">
               <a href="{{ url_for('journal.detail', entry_id=entry.id) }}">{{ entry.title }}</a>
