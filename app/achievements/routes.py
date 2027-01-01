@@ -6,6 +6,7 @@ from datetime import date
 
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
+from sqlalchemy.orm import selectinload
 
 from app.achievements import achievements_bp
 from app.extensions import db
@@ -56,7 +57,8 @@ def index():
         return redirect(url_for("achievements.index"))
 
     achievements = (
-        Achievement.query.filter_by(user_id=current_user.id)
+        Achievement.query.options(selectinload(Achievement.certificates))
+        .filter_by(user_id=current_user.id)
         .order_by(Achievement.achieved_date.desc(), Achievement.created_at.desc())
         .all()
     )
