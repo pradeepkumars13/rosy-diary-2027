@@ -14,7 +14,7 @@
 </div>
 
 <form method="GET" class="filter-bar paper-card">
-  <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Search titles, captions, tags, locations...">
+  <input type="text" name="q" value="{{ filters.q }}" class="form-control filter-search" placeholder="Search titles, captions, tags, locations...">
   <select name="album_id" class="form-control">
     <option value="">All Albums</option>
     {% for alb in albums %}
