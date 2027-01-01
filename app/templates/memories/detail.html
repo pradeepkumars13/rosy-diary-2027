@@ -35,7 +35,7 @@
 {% endif %}
 
 {% if memory.media_items %}
-  <div class="polaroid-grid">
+  <div class="polaroid-grid detail-media-grid">
     {% for media in memory.media_items %}
       <figure class="polaroid-card" style="margin:0; --tilt: {{ ((loop.index0 % 3) - 1) * 1.4 }}deg;">
         {% if can_delete %}
