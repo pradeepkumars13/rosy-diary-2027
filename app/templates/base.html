@@ -2,7 +2,12 @@
 <html lang="en" data-theme="royal">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#100D18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="{{ app_name }}">
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23D6B56D' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='24' height='24' rx='6' fill='%23100D18'/%3E%3Cpath d='M5 16l1.3-6.5 3.1 2.9L12 8l2.6 4.4 3.1-2.9L19 16H5z'/%3E%3Cpath d='M6 18.5h12'/%3E%3C/svg%3E">
   <title>{% block title %}{{ app_name }} — My {{ app_year }} Memory Vault{% endblock %}</title>
@@ -17,10 +22,16 @@
 <body class="{% if current_user.is_authenticated %}has-sidebar{% else %}guest-layout{% endif %}">
   {% if current_user.is_authenticated %}
   <header class="mobile-topbar">
-    <button type="button" class="icon-btn" id="menuToggle" aria-label="Open navigation">
+    <button type="button" class="icon-btn" id="menuToggle" aria-label="Open account menu">
       <i class="bi bi-list"></i>
     </button>
-    <a href="{{ url_for('dashboard.home') }}" class="mobile-brand">{{ app_name }}</a>
+    <a href="{{ url_for('dashboard.home') }}" class="mobile-brand">
+      <svg class="crown-emblem mobile-brand-crown" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 17l1.8-9 4.2 4 3-6 3 6 4.2-4L21 17H3z"/>
+        <path d="M4.5 20h15"/>
+      </svg>
+      <span>{{ app_name }}</span>
+    </a>
     <button type="button" class="icon-btn theme-toggle-btn" aria-label="Toggle theme">
       <i class="bi bi-sun"></i>
     </button>
@@ -110,6 +121,31 @@
       <p id="lightboxCaption" class="handwritten"></p>
     </div>
   </div>
+
+  {% if current_user.is_authenticated %}
+  <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+    <a href="{{ url_for('dashboard.home') }}" class="bottom-nav-item {% if request.endpoint == 'dashboard.home' %}active{% endif %}" aria-label="Dashboard">
+      <i class="bi {% if request.endpoint == 'dashboard.home' %}bi-house-heart-fill{% else %}bi-house-heart{% endif %}"></i>
+      <span>Home</span>
+    </a>
+    <a href="{{ url_for('memories.index') }}" class="bottom-nav-item {% if request.blueprint == 'memories' and request.endpoint != 'memories.timeline' %}active{% endif %}" aria-label="Photo Memories">
+      <i class="bi bi-images"></i>
+      <span>Photos</span>
+    </a>
+    <a href="{{ url_for('memories.timeline') }}" class="bottom-nav-item {% if request.endpoint == 'memories.timeline' %}active{% endif %}" aria-label="Timeline">
+      <i class="bi bi-clock-history"></i>
+      <span>Timeline</span>
+    </a>
+    <a href="{{ url_for('journal.index') }}" class="bottom-nav-item {% if request.blueprint == 'journal' %}active{% endif %}" aria-label="Daily Journal">
+      <i class="bi bi-journal-bookmark-fill"></i>
+      <span>Journal</span>
+    </a>
+    <a href="{{ url_for('achievements.index') }}" class="bottom-nav-item {% if request.blueprint == 'achievements' %}active{% endif %}" aria-label="Achievements">
+      <i class="bi bi-trophy-fill"></i>
+      <span>Awards</span>
+    </a>
+  </nav>
+  {% endif %}
 
   <script src="{{ url_for('static', filename='js/theme.js', v=asset_v('js/theme.js')) }}"></script>
   <script src="{{ url_for('static', filename='js/app.js', v=asset_v('js/app.js')) }}"></script>
