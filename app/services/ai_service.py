@@ -22,7 +22,6 @@ import urllib.request
 from dataclasses import dataclass, field
 
 from flask import current_app
-from PIL import Image, ImageFilter, ImageOps, ImageStat
 
 CATEGORY_META: dict[str, dict[str, str]] = {
     "Travel & Outdoors": {
@@ -120,8 +119,10 @@ def is_gemini_configured() -> bool:
     return bool(current_app.config.get("GEMINI_API_KEY"))
 
 
-def _prepare_jpeg_for_ai(raw_bytes: bytes) -> tuple[bytes, Image.Image]:
+def _prepare_jpeg_for_ai(raw_bytes: bytes):
     """Normalize an uploaded image into a compact RGB JPEG for fast analysis."""
+    from PIL import Image, ImageOps
+
     with Image.open(io.BytesIO(raw_bytes)) as img:
         img = ImageOps.exif_transpose(img).convert("RGB")
         resized = img.copy()
@@ -233,8 +234,9 @@ def _analyze_with_gemini(jpeg_bytes: bytes, hint_title: str = "") -> PhotoAnalys
         return None
 
 
-def _analyze_locally(img: Image.Image, filename: str = "", hint_title: str = "") -> PhotoAnalysis:
+def _analyze_locally(img, filename: str = "", hint_title: str = "") -> PhotoAnalysis:
     """Offline smart analyzer combining filename hints and Pillow pixel features."""
+    from PIL import Image, ImageFilter, ImageStat
     scores: dict[str, float] = {cat: 0.0 for cat in VALID_CATEGORIES}
     hint_text = f"{filename} {hint_title}".lower()
 
