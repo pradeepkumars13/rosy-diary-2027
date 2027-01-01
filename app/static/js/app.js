@@ -17,10 +17,16 @@
     if (!sidebar) return;
     sidebar.classList.toggle("open", open);
     if (backdrop) backdrop.classList.toggle("open", open);
+    document.body.style.overflow = open ? "hidden" : "";
   }
   if (openBtn) openBtn.addEventListener("click", () => toggleMenu(true));
   if (closeBtn) closeBtn.addEventListener("click", () => toggleMenu(false));
   if (backdrop) backdrop.addEventListener("click", () => toggleMenu(false));
+  document.querySelectorAll(".sidebar .nav-item").forEach((item) => {
+    if (item.tagName === "A") {
+      item.addEventListener("click", () => toggleMenu(false));
+    }
+  });
 
   // Flash message close buttons
   document.querySelectorAll(".flash-close").forEach((btn) => {
