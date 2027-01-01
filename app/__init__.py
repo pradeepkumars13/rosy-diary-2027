@@ -76,8 +76,12 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(journal_bp)
     app.register_blueprint(achievements_bp)
 
-    with app.app_context():
-        db.create_all()
+    # Skip db.create_all() on Vercel production cold starts (schema already exists in Postgres).
+    # Set AUTO_INIT_DB=1 once if provisioning a brand-new empty production database.
+    run_create_all = (not IS_SERVERLESS) or (env_name != "production") or (os.getenv("AUTO_INIT_DB") == "1")
+    if run_create_all:
+        with app.app_context():
+            db.create_all()
 
     @app.cli.command("init-db")
     def init_db_command() -> None:
