@@ -847,6 +847,24 @@ h1, h2, h3, h4 {
   background: linear-gradient(135deg, #D6B56D, #E9D5A5);
   color: #100D18;
 }
+.media-delete-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(247, 194, 206, 0.35);
+  background: rgba(16, 13, 24, 0.82);
+  backdrop-filter: blur(8px);
+  color: #F7C2CE;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+.media-delete-btn:hover {
+  transform: scale(1.08);
+  background: rgba(128, 38, 62, 0.92);
+  border-color: #F7C2CE;
+}
 
 /* ---------------- Forms ---------------- */
 .form-group { margin-bottom: 1.1rem; }
